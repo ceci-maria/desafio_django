@@ -1,6 +1,6 @@
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from .models import Agendamento
 from .serializers import AgendamentoSerializer
@@ -20,6 +20,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 
         if data_str:
             data_filtrada = parse_date(data_str)
+
             if data_filtrada:
                 queryset = queryset.filter(data_hora__date=data_filtrada)
 
@@ -43,3 +44,14 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(agendamento)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+def resumo(request):
+    return Response({
+        "total": Agendamento.objects.count(),
+        "agendados": Agendamento.objects.filter(status="agendado").count(),
+        "concluidos": Agendamento.objects.filter(status="concluido").count(),
+        "faltou": Agendamento.objects.filter(status="faltou").count(),
+        "cancelados": Agendamento.objects.filter(status="cancelado").count(),
+    })
