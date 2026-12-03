@@ -1,43 +1,31 @@
-Grupo 14
+# Grupo 14
 
- Tema: sistema de agendamentos  de uma barbearia 
+Tema: Sistema de agendamentos de uma barbearia.
 
- Integrantes: Maria Cecília(Lider), Ícaro Diniz e Raimundo Nonato
+Integrantes: Maria Cecília (Líder), Ícaro Diniz e Raimundo Nonato.
 
- Objetivo: O objetivo do projeto é criar uma API para gerenciar os agendamentos de uma barbearia. O sistema permite cadastrar, consultar, editar e excluir agendamentos, além de controlar os serviços e o status de cada agendamento.
+Objetivo: Criar uma API para gerenciar os agendamentos de uma barbearia.
 
- Ferramentas usadas: Python 3.12,Django,Django REST Framework,SQLite,Git e GitHub
+Ferramentas usadas: Python 3.12, Django, Django REST Framework, SQLite, Git e GitHub.
 
- Funcionalidades: Cadastro, consulta, edição e exclusão de agendamentos, filtro por serviço e data, validação de telefone e data, marcação de falta, resumo dos agendamentos por status e painel administrativo do Django.
+Funcionalidades: Cadastro, consulta, edição e exclusão de agendamentos, filtros por serviço e data, validação de telefone e data, marcação de falta, resumo e painel administrativo.
 
- ## Como executar o projeto
+## Como executar
 
-Clonar o repositório:
-```bash
+```powershell
 git clone https://github.com/ceci-maria/desafio_django.git
 cd desafio_django
-```
-
-Criar e ativar o ambiente virtual:
-```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-```
-
-Instalar as dependências:
-```bash
 pip install -r requirements.txt
-```
-
-Aplicar as migrations e iniciar o servidor:
-```bash
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Acessar a API: http://127.0.0.1:8000/api/agendamentos/
+API: http://127.0.0.1:8000/api/agendamentos/
 
-Painel administrativo: http://127.0.0.1:8000/admin/
+Admin: http://127.0.0.1:8000/admin/
 
 ## Endpoints
 
@@ -52,13 +40,99 @@ Painel administrativo: http://127.0.0.1:8000/admin/
 | POST | /api/agendamentos/1/marcar_falta/ | Marcar falta | 200 |
 | GET | /api/agendamentos/resumo/ | Resumo | 200 |
 
+O número 1 representa o ID do agendamento.
+
 ## Filtros
 
-- Por serviço: /api/agendamentos/?servico=corte
-- Por data: /api/agendamentos/?data=2026-12-10
+Serviço: /api/agendamentos/?servico=corte
+
+Data: /api/agendamentos/?data=2027-01-10
+
+## Exemplo de POST
+
+```json
+{
+    "cliente_nome": "Carlos",
+    "telefone": "98900000001",
+    "servico": "corte",
+    "data_hora": "2027-01-10T14:00:00-03:00",
+    "valor": "30.00"
+}
+```
+
+Resposta do POST (201) e exemplo de GET por ID (200):
+
+```json
+{
+    "id": 1,
+    "cliente_nome": "Carlos",
+    "telefone": "98900000001",
+    "servico": "corte",
+    "data_hora": "2027-01-10T14:00:00-03:00",
+    "valor": "30.00",
+    "status": "agendado"
+}
+```
+
+No GET geral os agendamentos aparecem em uma lista.
+
+## Exemplo de PUT
+
+```json
+{
+    "cliente_nome": "Carlos",
+    "telefone": "98900000001",
+    "servico": "combo",
+    "data_hora": "2027-01-10T14:00:00-03:00",
+    "valor": "60.00",
+    "status": "agendado"
+}
+```
+
+## Exemplo de PATCH
+
+```json
+{
+    "valor": "50.00"
+}
+```
+
+O PUT e o PATCH retornam os dados atualizados do agendamento com código 200.
+
+## Marcar falta
+
+POST /api/agendamentos/1/marcar_falta/
+
+Não precisa enviar JSON. Retorna o agendamento com status faltou.
+
+## DELETE
+
+DELETE /api/agendamentos/1/
+
+Retorna 204 sem conteúdo.
+
+## Resumo
+
+GET /api/agendamentos/resumo/
+
+```json
+{
+    "total": 1,
+    "agendados": 1,
+    "concluidos": 0,
+    "faltou": 0,
+    "cancelados": 0
+}
+```
 
 ## Erros
 
-- 400: Dados inválidos ou marcação de falta indevida.
-- 404: Agendamento não encontrado.
-- 405: Método não permitido.
+400 - Dados inválidos ou tentativa de marcar falta indevidamente.
+
+404 - Agendamento não encontrado.
+
+405 - Método não permitido.
+
+## Testes
+
+Testamos a API pelo navegador e pelo terminal. Conseguimos cadastrar, editar, excluir, filtrar e marcar falta. Também testamos com telefone errado, data passada e ID inexistente.
