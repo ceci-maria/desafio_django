@@ -9,7 +9,7 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         model = Agendamento
         fields = [
             "id",
-            "nome_do_cliente",
+            "cliente_nome",
             "telefone",
             "servico",
             "data_hora",
