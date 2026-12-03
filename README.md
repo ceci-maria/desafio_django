@@ -136,3 +136,5 @@ GET /api/agendamentos/resumo/
 ## Testes
 
 Testamos a API pelo navegador e pelo terminal. Conseguimos cadastrar, editar, excluir, filtrar e marcar falta. Também testamos com telefone errado, data passada e ID inexistente.
+
+Prints dos testes: [evidencias](./evidencias).
