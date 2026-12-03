@@ -38,3 +38,27 @@ python manage.py runserver
 Acessar a API: http://127.0.0.1:8000/api/agendamentos/
 
 Painel administrativo: http://127.0.0.1:8000/admin/
+
+## Endpoints
+
+| Método | Rota | Função | Retorno |
+|---|---|---|---|
+| GET | /api/agendamentos/ | Listar | 200 |
+| POST | /api/agendamentos/ | Cadastrar | 201 |
+| GET | /api/agendamentos/1/ | Consultar | 200 |
+| PUT | /api/agendamentos/1/ | Editar | 200 |
+| PATCH | /api/agendamentos/1/ | Editar parcialmente | 200 |
+| DELETE | /api/agendamentos/1/ | Excluir | 204 |
+| POST | /api/agendamentos/1/marcar_falta/ | Marcar falta | 200 |
+| GET | /api/agendamentos/resumo/ | Resumo | 200 |
+
+## Filtros
+
+- Por serviço: /api/agendamentos/?servico=corte
+- Por data: /api/agendamentos/?data=2026-12-10
+
+## Erros
+
+- 400: Dados inválidos ou marcação de falta indevida.
+- 404: Agendamento não encontrado.
+- 405: Método não permitido.
