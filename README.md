@@ -14,7 +14,7 @@
 
 API RESTful para gerenciamento completo de agendamentos de uma barbearia, construída com **Django** e **Django REST Framework**.
 
-> **Integrantes:** Maria Cecília (Líder), Ícaro Diniz, Raimundo Nonato e Victor Azevedo.
+> **Integrantes:** Maria Cecília (Líder), Ícaro Diniz, Raimundo Nonato e Francilene Pimenta .
 
 ---
 
