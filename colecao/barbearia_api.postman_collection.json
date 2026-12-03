@@ -1,0 +1,272 @@
+{
+  "info": {
+    "name": "Barbearia API - Grupo 14",
+    "description": "Coleção completa de endpoints da API de Agendamentos de Barbearia (Django REST Framework), incluindo CRUD, filtros, busca, ordenação, ações customizadas e testes de erro (400, 404, 405).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "agendamento_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "CRUD Agendamentos",
+      "item": [
+        {
+          "name": "Listar agendamentos (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""]
+            }
+          }
+        },
+        {
+          "name": "Cadastrar agendamento (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_nome\": \"Carlos Silva\",\n  \"telefone\": \"(98) 99000-0001\",\n  \"servico\": \"corte\",\n  \"data_hora\": \"2027-01-10T14:00:00-03:00\",\n  \"valor\": \"35.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""]
+            }
+          }
+        },
+        {
+          "name": "Consultar agendamento por ID (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/{{agendamento_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "{{agendamento_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Editar agendamento completo - PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_nome\": \"Carlos Silva\",\n  \"telefone\": \"98990000001\",\n  \"servico\": \"combo\",\n  \"data_hora\": \"2027-01-10T15:00:00-03:00\",\n  \"valor\": \"60.00\",\n  \"status\": \"agendado\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/{{agendamento_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "{{agendamento_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Editar agendamento parcialmente - PATCH (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"50.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/{{agendamento_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "{{agendamento_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Excluir agendamento - DELETE (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/{{agendamento_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "{{agendamento_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filtros, Busca e Ordenação",
+      "item": [
+        {
+          "name": "Filtrar por serviço",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/?servico=corte",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""],
+              "query": [{ "key": "servico", "value": "corte" }]
+            }
+          }
+        },
+        {
+          "name": "Filtrar por data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/?data=2027-01-10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""],
+              "query": [{ "key": "data", "value": "2027-01-10" }]
+            }
+          }
+        },
+        {
+          "name": "Filtrar por status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/?status=agendado",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""],
+              "query": [{ "key": "status", "value": "agendado" }]
+            }
+          }
+        },
+        {
+          "name": "Buscar por nome ou telefone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/?search=Carlos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""],
+              "query": [{ "key": "search", "value": "Carlos" }]
+            }
+          }
+        },
+        {
+          "name": "Ordenar por valor decrescente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/?ordering=-valor",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""],
+              "query": [{ "key": "ordering", "value": "-valor" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ações e Relatórios",
+      "item": [
+        {
+          "name": "Marcar falta (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/{{agendamento_id}}/marcar_falta/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "{{agendamento_id}}", "marcar_falta", ""]
+            }
+          }
+        },
+        {
+          "name": "Resumo de agendamentos (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/resumo/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "resumo", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenários de Erro",
+      "item": [
+        {
+          "name": "Erro 400 - Telefone e data inválidos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_nome\": \"Carlos\",\n  \"telefone\": \"123\",\n  \"servico\": \"corte\",\n  \"data_hora\": \"2020-01-01T10:00:00-03:00\",\n  \"valor\": \"-10.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""]
+            }
+          }
+        },
+        {
+          "name": "Erro 404 - Agendamento inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/99999/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", "99999", ""]
+            }
+          }
+        },
+        {
+          "name": "Erro 405 - Método não permitido na coleção",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/agendamentos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "agendamentos", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
