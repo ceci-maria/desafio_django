@@ -344,12 +344,13 @@ Foram configuradas colunas, filtros e campos de pesquisa para facilitar a admini
 
 ## 9. Evidências do DBeaver
 
-Os prints da conexão MySQL, das tabelas e do diagrama ER devem ficar na pasta `evidencias/`.
+### Tabelas do MySQL
 
-Arquivos previstos:
+![Tabelas MySQL](evidencias/tabelas_mysql.png)
 
-- `evidencias/tabelas_mysql.png`
-- `evidencias/diagrama_er.png`
+### Diagrama ER
+
+![Diagrama ER](evidencias/diagrama_er.png)
 
 ## 10. Testes
 
