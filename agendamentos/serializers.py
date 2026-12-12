@@ -1,7 +1,24 @@
-import re
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Agendamento
+from .models import Agendamento, Barbeiro, Cliente, Servico
+
+
+class ClienteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Cliente
+        fields = ["id", "nome", "telefone", "email", "observacoes"]
+
+
+class BarbeiroSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Barbeiro
+        fields = ["id", "nome", "telefone", "comissao_percentual", "ativo"]
+
+
+class ServicoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Servico
+        fields = ["id", "nome", "descricao", "duracao_min", "preco"]
 
 
 class AgendamentoSerializer(serializers.ModelSerializer):
@@ -9,22 +26,14 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         model = Agendamento
         fields = [
             "id",
-            "cliente_nome",
-            "telefone",
+            "cliente",
+            "barbeiro",
             "servico",
             "data_hora",
             "valor",
             "status",
         ]
         read_only_fields = ["id"]
-
-    def validate_telefone(self, value):
-        apenas_digitos = re.sub(r"\D", "", value or "")
-        if len(apenas_digitos) not in (10, 11):
-            raise serializers.ValidationError(
-                "O telefone deve conter 10 ou 11 dígitos (com DDD)."
-            )
-        return apenas_digitos
 
     def validate_data_hora(self, value):
         if self.instance is None and value <= timezone.now():
