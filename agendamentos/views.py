@@ -1,8 +1,11 @@
+
+from django.db.models.deletion import ProtectedError
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+
 from .models import Agendamento, Barbeiro, Cliente, Servico
 from .serializers import (
     AgendamentoSerializer,
@@ -12,17 +15,30 @@ from .serializers import (
 )
 
 
-class ClienteViewSet(viewsets.ModelViewSet):
+class RegistroProtegidoViewSet(viewsets.ModelViewSet):
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {
+                    "erro": "Este registro está sendo utilizado em um agendamento."
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+
+class ClienteViewSet(RegistroProtegidoViewSet):
     queryset = Cliente.objects.all()
     serializer_class = ClienteSerializer
 
 
-class BarbeiroViewSet(viewsets.ModelViewSet):
+class BarbeiroViewSet(RegistroProtegidoViewSet):
     queryset = Barbeiro.objects.all()
     serializer_class = BarbeiroSerializer
 
 
-class ServicoViewSet(viewsets.ModelViewSet):
+class ServicoViewSet(RegistroProtegidoViewSet):
     queryset = Servico.objects.all()
     serializer_class = ServicoSerializer
 
@@ -84,47 +100,72 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
+
         try:
             serializer.is_valid(raise_exception=True)
         except ValidationError as exc:
-            return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                exc.detail,
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         resposta_conflito = self._verificar_conflito_409(
             barbeiro=serializer.validated_data.get("barbeiro"),
             data_hora=serializer.validated_data.get("data_hora"),
         )
+
         if resposta_conflito is not None:
             return resposta_conflito
 
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
+
         return Response(
-            serializer.data, status=status.HTTP_201_CREATED, headers=headers
+            serializer.data,
+            status=status.HTTP_201_CREATED,
+            headers=headers
         )
 
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+
+        serializer = self.get_serializer(
+            instance,
+            data=request.data,
+            partial=partial
+        )
 
         try:
             serializer.is_valid(raise_exception=True)
         except ValidationError as exc:
-            return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                exc.detail,
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-        barbeiro = serializer.validated_data.get("barbeiro", instance.barbeiro)
-        data_hora = serializer.validated_data.get("data_hora", instance.data_hora)
+        barbeiro = serializer.validated_data.get(
+            "barbeiro", instance.barbeiro
+        )
+        data_hora = serializer.validated_data.get(
+            "data_hora", instance.data_hora
+        )
 
         resposta_conflito = self._verificar_conflito_409(
             barbeiro=barbeiro,
             data_hora=data_hora,
             instance=instance,
         )
+
         if resposta_conflito is not None:
             return resposta_conflito
 
         self.perform_update(serializer)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
 
     @action(detail=True, methods=["post"], url_path="marcar_falta")
     def marcar_falta(self, request, pk=None):
@@ -143,4 +184,19 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
         agendamento.save(update_fields=["status"])
 
         serializer = self.get_serializer(agendamento)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+@api_view(["GET"])
+def resumo(request):
+    return Response({
+        "total": Agendamento.objects.count(),
+        "agendados": Agendamento.objects.filter(status="agendado").count(),
+        "concluidos": Agendamento.objects.filter(status="concluido").count(),
+        "faltou": Agendamento.objects.filter(status="faltou").count(),
+        "cancelados": Agendamento.objects.filter(status="cancelado").count(),
+    })
