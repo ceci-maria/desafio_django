@@ -1,140 +1,372 @@
-# Grupo 14
+# Grupo 14 — Sistema de Agendamentos de Barbearia
 
-Tema: Sistema de agendamentos de uma barbearia.
+API REST desenvolvida com Django e Django REST Framework para gerenciar clientes, barbeiros, serviços e agendamentos de uma barbearia.
 
-Integrantes: Maria Cecília (Líder), Ícaro Diniz e Raimundo Nonato.
+## Tecnologias utilizadas
 
-Objetivo: Criar uma API para gerenciar os agendamentos de uma barbearia.
+- Python 3.12
+- Django 5.2
+- Django REST Framework
+- MySQL 8.0
+- Docker e Docker Compose
+- DBeaver
+- Git e GitHub
 
-Ferramentas usadas: Python 3.12, Django, Django REST Framework, SQLite, Git e GitHub.
+## 1. Estrutura do banco de dados
 
-Funcionalidades: Cadastro, consulta, edição e exclusão de agendamentos, filtros por serviço e data, validação de telefone e data, marcação de falta, resumo e painel administrativo.
+O banco possui quatro entidades principais:
 
-## Como executar
+- **Cliente:** armazena os dados dos clientes.
+- **Barbeiro:** armazena os dados dos profissionais.
+- **Servico:** armazena os serviços oferecidos pela barbearia.
+- **Agendamento:** registra os horários e relaciona cliente, barbeiro e serviço.
+
+### Diagrama ER
+
+```mermaid
+erDiagram
+    CLIENTE ||--o{ AGENDAMENTO : possui
+    BARBEIRO ||--o{ AGENDAMENTO : atende
+    SERVICO ||--o{ AGENDAMENTO : identifica
+
+    CLIENTE {
+        bigint id PK
+        varchar nome
+        varchar telefone UK
+        varchar email
+        text observacoes
+    }
+
+    BARBEIRO {
+        bigint id PK
+        varchar nome
+        varchar telefone UK
+        decimal comissao_percentual
+        boolean ativo
+    }
+
+    SERVICO {
+        bigint id PK
+        varchar nome UK
+        text descricao
+        integer duracao_min
+        decimal preco
+    }
+
+    AGENDAMENTO {
+        bigint id PK
+        bigint cliente_id FK
+        bigint barbeiro_id FK
+        bigint servico_id FK
+        datetime data_hora
+        decimal valor
+        varchar status
+    }
+```
+
+### Campos e relacionamentos
+
+| Entidade | Campos |
+|---|---|
+| Cliente | nome, telefone, email, observacoes |
+| Barbeiro | nome, telefone, comissao_percentual, ativo |
+| Servico | nome, descricao, duracao_min, preco |
+| Agendamento | cliente, barbeiro, servico, data_hora, valor, status |
+
+Os relacionamentos são feitos através de `ForeignKey`, representando relações de um para muitos (1:N).
+
+### Integridade dos relacionamentos
+
+Os três relacionamentos utilizam `on_delete=PROTECT` e `related_name="agendamentos"`.
+
+- Cliente: impede excluir um cliente que possui agendamentos.
+- Barbeiro: impede excluir um barbeiro que possui agendamentos.
+- Serviço: impede excluir um serviço utilizado em agendamentos.
+
+Os telefones de clientes e barbeiros são únicos, assim como o nome do serviço.
+
+## 2. Configuração do projeto
+
+### Requisitos
+
+- Python 3.12
+- Docker Desktop
+- Git
+
+### Clonar o repositório
 
 ```powershell
 git clone https://github.com/ceci-maria/desafio_django.git
 cd desafio_django
+```
+
+### Configurar as variáveis de ambiente
+
+Copie o arquivo de exemplo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Abra o `.env` e substitua as senhas de exemplo.
+
+As variáveis `MYSQL_PASSWORD` e `DB_PASSWORD` devem possuir o mesmo valor. O banco, usuário e demais configurações também devem corresponder.
+
+O arquivo `.env` não deve ser enviado ao GitHub.
+
+### Iniciar o MySQL com Docker
+
+Com o Docker Desktop aberto, execute:
+
+```powershell
+docker compose up -d
+```
+
+Verifique o container:
+
+```powershell
+docker compose ps
+```
+
+O serviço `mysql-desafio` deve apresentar o status `healthy`.
+
+### Criar ambiente virtual
+
+```powershell
 python -m venv venv
+```
+
+Ative o ambiente:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+```
+
+### Instalar dependências
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### Executar migrations
+
+```powershell
 python manage.py migrate
+```
+
+Verifique se existem migrations pendentes:
+
+```powershell
+python manage.py makemigrations --check
+```
+
+### Criar superusuário
+
+```powershell
 python manage.py createsuperuser
+```
+
+### Iniciar o servidor
+
+```powershell
 python manage.py runserver
 ```
 
-API: http://127.0.0.1:8000/api/agendamentos/
+A API estará disponível em:
 
-Admin: http://127.0.0.1:8000/admin/
+`http://127.0.0.1:8000/api/`
 
-## Endpoints
+O painel administrativo estará disponível em:
 
-| Método | Rota | Função | Retorno |
-|---|---|---|---|
-| GET | /api/agendamentos/ | Listar | 200 |
-| POST | /api/agendamentos/ | Cadastrar | 201 |
-| GET | /api/agendamentos/1/ | Consultar | 200 |
-| PUT | /api/agendamentos/1/ | Editar | 200 |
-| PATCH | /api/agendamentos/1/ | Editar parcialmente | 200 |
-| DELETE | /api/agendamentos/1/ | Excluir | 204 |
-| POST | /api/agendamentos/1/marcar_falta/ | Marcar falta | 200 |
-| GET | /api/agendamentos/resumo/ | Resumo | 200 |
+`http://127.0.0.1:8000/admin/`
 
-O número 1 representa o ID do agendamento.
+## 3. Conexão com DBeaver
 
-## Filtros
+Para conectar ao MySQL pelo DBeaver, utilize:
 
-Serviço: /api/agendamentos/?servico=corte
+| Campo | Valor |
+|---|---|
+| Host | 127.0.0.1 |
+| Porta | 3306 |
+| Database | desafio_db |
+| Usuário | desafio_user |
+| Senha | DB_PASSWORD do .env |
 
-Data: /api/agendamentos/?data=2027-01-10
+Nas propriedades do driver MySQL, configure `allowPublicKeyRetrieval` como `TRUE`.
 
-## Exemplo de POST
+## 4. Endpoints da API
+
+### Clientes
+
+| Método | Endpoint | Função |
+|---|---|---|
+| GET | `/api/clientes/` | Listar clientes |
+| POST | `/api/clientes/` | Cadastrar cliente |
+| GET | `/api/clientes/<id>/` | Consultar cliente |
+| PUT/PATCH | `/api/clientes/<id>/` | Editar cliente |
+| DELETE | `/api/clientes/<id>/` | Excluir cliente |
+
+Exemplo de cadastro:
 
 ```json
 {
-    "cliente_nome": "Carlos",
-    "telefone": "98900000001",
-    "servico": "corte",
-    "data_hora": "2027-01-10T14:00:00-03:00",
-    "valor": "30.00"
+    "nome": "Carlos Silva",
+    "telefone": "98912345678",
+    "email": "carlos@email.com",
+    "observacoes": "Cliente de teste"
 }
 ```
 
-Resposta do POST (201) e exemplo de GET por ID (200):
+### Barbeiros
+
+| Método | Endpoint | Função |
+|---|---|---|
+| GET | `/api/barbeiros/` | Listar barbeiros |
+| POST | `/api/barbeiros/` | Cadastrar barbeiro |
+| GET | `/api/barbeiros/<id>/` | Consultar barbeiro |
+| PUT/PATCH | `/api/barbeiros/<id>/` | Editar barbeiro |
+| DELETE | `/api/barbeiros/<id>/` | Excluir barbeiro |
+
+Exemplo de cadastro:
 
 ```json
 {
-    "id": 1,
-    "cliente_nome": "Carlos",
-    "telefone": "98900000001",
-    "servico": "corte",
-    "data_hora": "2027-01-10T14:00:00-03:00",
-    "valor": "30.00",
+    "nome": "João",
+    "telefone": "98987654321",
+    "comissao_percentual": "40.0",
+    "ativo": true
+}
+```
+
+### Serviços
+
+| Método | Endpoint | Função |
+|---|---|---|
+| GET | `/api/servicos/` | Listar serviços |
+| POST | `/api/servicos/` | Cadastrar serviço |
+| GET | `/api/servicos/<id>/` | Consultar serviço |
+| PUT/PATCH | `/api/servicos/<id>/` | Editar serviço |
+| DELETE | `/api/servicos/<id>/` | Excluir serviço |
+
+Exemplo de cadastro:
+
+```json
+{
+    "nome": "Corte",
+    "descricao": "Corte tradicional",
+    "duracao_min": 30,
+    "preco": "25.00"
+}
+```
+
+### Agendamentos
+
+| Método | Endpoint | Função |
+|---|---|---|
+| GET | `/api/agendamentos/` | Listar agendamentos |
+| POST | `/api/agendamentos/` | Cadastrar agendamento |
+| GET | `/api/agendamentos/<id>/` | Consultar agendamento |
+| PUT/PATCH | `/api/agendamentos/<id>/` | Editar agendamento |
+| DELETE | `/api/agendamentos/<id>/` | Excluir agendamento |
+| POST | `/api/agendamentos/<id>/marcar_falta/` | Marcar falta |
+| GET | `/api/agendamentos/resumo/` | Consultar resumo |
+
+Exemplo de cadastro:
+
+```json
+{
+    "cliente": 1,
+    "barbeiro": 1,
+    "servico": 1,
+    "data_hora": "2027-01-15T10:00:00-03:00",
+    "valor": "25.00",
     "status": "agendado"
 }
 ```
 
-No GET geral os agendamentos aparecem em uma lista.
+Os campos `cliente`, `barbeiro` e `servico` recebem os IDs dos registros já cadastrados.
 
-## Exemplo de PUT
+## 5. Filtros
 
-```json
-{
-    "cliente_nome": "Carlos",
-    "telefone": "98900000001",
-    "servico": "combo",
-    "data_hora": "2027-01-10T14:00:00-03:00",
-    "valor": "60.00",
-    "status": "agendado"
-}
-```
+É possível filtrar os agendamentos pelos relacionamentos e pela data.
 
-## Exemplo de PATCH
+| Filtro | Exemplo |
+|---|---|
+| Cliente | `/api/agendamentos/?cliente=1` |
+| Barbeiro | `/api/agendamentos/?barbeiro=1` |
+| Serviço | `/api/agendamentos/?servico=1` |
+| Data | `/api/agendamentos/?data=2027-01-15` |
 
-```json
-{
-    "valor": "50.00"
-}
-```
+Os filtros podem ser combinados na mesma requisição.
 
-O PUT e o PATCH retornam os dados atualizados do agendamento com código 200.
+## 6. Resumo dos agendamentos
 
-## Marcar falta
+Endpoint:
 
-POST /api/agendamentos/1/marcar_falta/
+`GET /api/agendamentos/resumo/`
 
-Não precisa enviar JSON. Retorna o agendamento com status faltou.
+Retorna a quantidade total de agendamentos e a quantidade separada por status.
 
-## DELETE
-
-DELETE /api/agendamentos/1/
-
-Retorna 204 sem conteúdo.
-
-## Resumo
-
-GET /api/agendamentos/resumo/
+Exemplo:
 
 ```json
 {
-    "total": 1,
-    "agendados": 1,
-    "concluidos": 0,
-    "faltou": 0,
-    "cancelados": 0
+    "total": 10,
+    "agendados": 5,
+    "concluidos": 2,
+    "faltou": 1,
+    "cancelados": 2
 }
 ```
 
-## Erros
+## 7. Validações e códigos HTTP
 
-400 - Dados inválidos ou tentativa de marcar falta indevidamente.
+| Código | Significado |
+|---|---|
+| 200 | Requisição realizada com sucesso |
+| 201 | Registro criado |
+| 204 | Registro excluído |
+| 400 | Dados inválidos ou ID relacionado inexistente |
+| 404 | Registro não encontrado |
+| 405 | Método HTTP não permitido |
+| 409 | Conflito de horário ou tentativa de excluir registro protegido |
 
-404 - Agendamento não encontrado.
+A API impede a exclusão de clientes, barbeiros e serviços que estejam associados a agendamentos.
 
-405 - Método não permitido.
+Também verifica conflitos de horário e impede novos agendamentos com barbeiros inativos.
 
-## Testes
+## 8. Painel administrativo
 
-Testamos a API pelo navegador e pelo terminal. Conseguimos cadastrar, editar, excluir, filtrar e marcar falta. Também testamos com telefone errado, data passada e ID inexistente.
+O Django Admin permite gerenciar as quatro entidades.
 
-Prints dos testes: [evidencias](./evidencias).
+Foram configuradas colunas, filtros e campos de pesquisa para facilitar a administração dos registros.
+
+## 9. Evidências do DBeaver
+
+### Tabelas do MySQL
+
+![Tabelas MySQL](evidencias/tabelas_mysql.png)
+
+### Diagrama ER
+
+![Diagrama ER](evidencias/diagrama_er.png)
+
+## 10. Testes
+
+Para executar os testes automatizados:
+
+```powershell
+python manage.py test
+```
+
+Também é possível verificar a configuração do projeto com:
+
+```powershell
+python manage.py check
+python manage.py makemigrations --check
+```
+
+---
+
+Projeto desenvolvido pelo Grupo 14 — Barbearia.
