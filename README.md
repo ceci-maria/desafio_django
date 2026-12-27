@@ -2,13 +2,19 @@
 
 Tema: Sistema de agendamentos de uma barbearia.
 
-Integrantes: Maria Cecília (Líder), Ícaro Diniz e Raimundo Nonato.
+Integrantes do Grupo 14:
+
+- **Maria Cecília Martins Sousa (Líder):** organização, revisão, merges, manutenção de `docker-compose.yml` e `.env.example`, e integração do projeto.
+- **Ícaro Diniz Novais dos Santos:** modelagem (`Agendamento`, migration e admin), correção do serializer e roteamento, endpoint de resumo, documentação inicial com prints e merges dos pull requests #1 a #4.
+- **Raimundo Nonato Vieira de Sousa:** validações iniciais no serializer, filtros na view, ação `marcar_falta` e configuração de `urls.py`.
+- **Júlia Bianca Fontenelle Sousa:** auxílio inicial na elaboração do README.
+- **Francilene Reis Pimenta:** auxílio inicial na elaboração do README.
 
 Objetivo: Criar uma API para gerenciar os agendamentos de uma barbearia.
 
-Ferramentas usadas: Python 3.12, Django, Django REST Framework, SQLite, Git e GitHub.
+Ferramentas usadas: Python 3.12, Django, Django REST Framework, MySQL, Docker Compose, Git e GitHub.
 
-Funcionalidades: Cadastro, consulta, edição e exclusão de agendamentos, filtros por serviço e data, validação de telefone e data, marcação de falta, resumo e painel administrativo.
+Funcionalidades: Cadastro, consulta, edição e exclusão de agendamentos, filtros por serviço e data, validações de dados, ações para marcar falta, concluir e cancelar, paginação, resumo e painel administrativo.
 
 ## Como executar
 
@@ -38,15 +44,72 @@ Admin: http://127.0.0.1:8000/admin/
 | PATCH | /api/agendamentos/1/ | Editar parcialmente | 200 |
 | DELETE | /api/agendamentos/1/ | Excluir | 204 |
 | POST | /api/agendamentos/1/marcar_falta/ | Marcar falta | 200 |
+| POST | /api/agendamentos/1/concluir/ | Concluir agendamento | 200 |
+| POST | /api/agendamentos/1/cancelar/ | Cancelar agendamento | 200 |
 | GET | /api/agendamentos/resumo/ | Resumo | 200 |
 
 O número 1 representa o ID do agendamento.
+
+O campo `status` é somente leitura: enviá-lo em `POST`, `PUT` ou `PATCH` não altera o status. A mudança só é permitida pelas ações `POST /api/agendamentos/{id}/marcar_falta/`, `POST /api/agendamentos/{id}/concluir/` e `POST /api/agendamentos/{id}/cancelar/`. Todas exigem que o status atual seja `agendado`.
+
+As respostas da listagem são paginadas em até **10 itens por página**. Use o parâmetro `?page=2` para consultar a página seguinte.
 
 ## Filtros
 
 Serviço: /api/agendamentos/?servico=corte
 
 Data: /api/agendamentos/?data=2027-01-10
+
+As duas consultas retornam o formato paginado abaixo, com os campos do serializer:
+
+Resposta de `GET /api/agendamentos/?servico=corte`:
+
+```json
+{
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 1,
+            "cliente_nome": "Carlos",
+            "telefone": "98900000001",
+            "servico": "corte",
+            "data_hora": "2027-01-10T14:00:00-03:00",
+            "valor": "30.00",
+            "status": "agendado"
+        }
+    ]
+}
+```
+
+Resposta de `GET /api/agendamentos/?data=2027-01-10`:
+
+```json
+{
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 1,
+            "cliente_nome": "Carlos",
+            "telefone": "98900000001",
+            "servico": "corte",
+            "data_hora": "2027-01-10T14:00:00-03:00",
+            "valor": "30.00",
+            "status": "agendado"
+        }
+    ]
+}
+```
+
+## Regras de validação
+
+- `valor` deve ser maior que zero.
+- `telefone` deve conter 10 ou 11 dígitos com DDD; aceita máscara, como `(98) 98900-0001`, e é armazenado apenas com os dígitos.
+- `cliente_nome` deve ter pelo menos 2 caracteres e não pode ser composto apenas por números.
+- `data_hora` deve estar no futuro ao criar um agendamento.
 
 ## Exemplo de POST
 
@@ -74,7 +137,7 @@ Resposta do POST (201) e exemplo de GET por ID (200):
 }
 ```
 
-No GET geral os agendamentos aparecem em uma lista.
+No GET geral os agendamentos aparecem em uma lista paginada. O status devolvido é `agendado`; o campo não é controlado pelo corpo do POST.
 
 ## Exemplo de PUT
 
@@ -97,13 +160,17 @@ No GET geral os agendamentos aparecem em uma lista.
 }
 ```
 
-O PUT e o PATCH retornam os dados atualizados do agendamento com código 200.
+O PUT e o PATCH retornam os dados atualizados do agendamento com código 200. O campo `status` pode aparecer na representação, mas é somente leitura e não é alterado por essas requisições.
 
-## Marcar falta
+## Ações de status
 
-POST /api/agendamentos/1/marcar_falta/
+Use POST sem corpo JSON para executar uma destas ações:
 
-Não precisa enviar JSON. Retorna o agendamento com status faltou.
+- `/api/agendamentos/1/marcar_falta/` — altera `agendado` para `faltou`.
+- `/api/agendamentos/1/concluir/` — altera `agendado` para `concluido`.
+- `/api/agendamentos/1/cancelar/` — altera `agendado` para `cancelado`.
+
+Todas retornam o agendamento atualizado com código 200 e só podem ser usadas quando o status atual é `agendado`.
 
 ## DELETE
 
@@ -127,14 +194,54 @@ GET /api/agendamentos/resumo/
 
 ## Erros
 
-400 - Dados inválidos ou tentativa de marcar falta indevidamente.
+### 400 - Requisição inválida
 
-404 - Agendamento não encontrado.
+Exemplo de `POST /api/agendamentos/1/marcar_falta/` quando o agendamento já está concluído ou cancelado:
 
-405 - Método não permitido.
+```json
+{
+    "detail": "A ação só é permitida para agendamentos com status 'agendado'."
+}
+```
+
+Exemplo de resposta para `GET /api/agendamentos/?data=2026-02-30` ou `GET /api/agendamentos/?data=abc`:
+
+```json
+{
+    "detail": "Data inválida. Use o formato AAAA-MM-DD."
+}
+```
+
+### 404 - Agendamento não encontrado
+
+Resposta de `GET /api/agendamentos/999999/`:
+
+```json
+{
+    "detail": "Not found."
+}
+```
+
+### 405 - Método não permitido
+
+Resposta de `POST /api/agendamentos/resumo/`:
+
+```json
+{
+    "detail": "Method \"POST\" not allowed."
+}
+```
 
 ## Testes
 
-Testamos a API pelo navegador e pelo terminal. Conseguimos cadastrar, editar, excluir, filtrar e marcar falta. Também testamos com telefone errado, data passada e ID inexistente.
+Execute a suíte automatizada com:
+
+```bash
+python manage.py test
+```
+
+A suíte contém **17 testes** cobrindo CRUD, paginação, validações, filtros, bloqueio de alteração direta do status, ações de status, resumo e erros 400, 404 e 405.
+
+Coleção Postman: [colecao/barbearia_api.postman_collection.json](./colecao/barbearia_api.postman_collection.json).
 
 Prints dos testes: [evidencias](./evidencias).
