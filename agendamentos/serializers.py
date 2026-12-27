@@ -5,6 +5,8 @@ from .models import Agendamento
 
 
 class AgendamentoSerializer(serializers.ModelSerializer):
+    telefone = serializers.CharField(max_length=20)
+
     class Meta:
         model = Agendamento
         fields = [
@@ -16,7 +18,7 @@ class AgendamentoSerializer(serializers.ModelSerializer):
             "valor",
             "status",
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "status"]
 
     def validate_telefone(self, value):
         apenas_digitos = re.sub(r"\D", "", value or "")
@@ -25,6 +27,19 @@ class AgendamentoSerializer(serializers.ModelSerializer):
                 "O telefone deve conter 10 ou 11 dígitos (com DDD)."
             )
         return apenas_digitos
+
+    def validate_valor(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("O valor deve ser maior que zero.")
+        return value
+
+    def validate_cliente_nome(self, value):
+        nome = value.strip()
+        if len(nome) < 2 or nome.isnumeric():
+            raise serializers.ValidationError(
+                "O nome do cliente deve ter pelo menos 2 caracteres e não pode conter apenas números."
+            )
+        return nome
 
     def validate_data_hora(self, value):
         if self.instance is None and value <= timezone.now():
